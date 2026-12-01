@@ -61,6 +61,7 @@ def upload_image_data_url(data_url):
         Body=base64.b64decode(encoded),
         ContentType=f"image/{extension}",
     )
+    logger.info("uploaded image data url")
     return key, f"https://{BUCKET_NAME}.s3.amazonaws.com/{key}"
 
 
@@ -183,7 +184,7 @@ def update_team_member(event):
     path_params = event.get('pathParameters') or {}
     member_id = path_params.get('id')
     if not member_id:
-        logger.info("updated team member, return status code 400")
+        logger.info("checking for valid request to updating team member, return status code 400")
         return {
             "statusCode": 400,
             "headers": {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"},
@@ -192,6 +193,7 @@ def update_team_member(event):
 
     existing = table.get_item(Key={'id': member_id}).get('Item')
     if not existing:
+        logger.info("checking for existing team member, return status code 404")
         return {
             "statusCode": 404,
             "headers": {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"},
@@ -208,7 +210,6 @@ def update_team_member(event):
     if 'image' in body:
         try:
             new_image_key, new_image_url = upload_image_data_url(body['image'])
-            logging.info("update team member, return status code 400")
 
         except ValueError as exc:
             logger.error(f"Failed to upload new image: {exc}", exc_info=True)
@@ -233,6 +234,7 @@ def update_team_member(event):
         logo = existing.get('veteranLogo')
 
     if logo:
+        logger.info("added veteran logo to team member")
         item['veteranLogo'] = logo
 
     try:
